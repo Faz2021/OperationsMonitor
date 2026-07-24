@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Operations Dashboard — Running Orders</title>
+    <!-- Font Awesome 6 (free) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <style>
+        /* ─── RESET & BASE ─── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f4f6fa;
+            color: #1a2634;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* ─── SCROLLBAR ─── */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #eef1f5;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c5cdd8;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8b3c2;
+        }
+
+        /* ─── LAYOUT ─── */
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* ─── HEADER ─── */
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            background: #ffffff;
+            padding: 16px 28px;
+            border-radius: 18px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+            margin-bottom: 24px;
+            border: 1px solid #e9edf4;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .header-left .logo {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+            background: linear-gradient(145deg, #1a2a6c, #2d4373);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-left .logo i {
+            -webkit-text-fill-color: #2d4373;
+            margin-right: 8px;
+        }
+
+        .header-left .badge {
+            background: #eef3ff;
+            color: #1a2a6c;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 14px;
+            border-radius: 30px;
+            letter-spacing: 0.2px;
+        }
+
+        .header-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #4b5a6e;
+        }
+
+        .control-group select {
+            background: #f1f4f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 30px;
+            padding: 8px 18px 8px 18px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #1a2634;
+            cursor: pointer;
+            outline: none;
+            transition: 0.2s;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%234b5a6e'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            padding-right: 36px;
+            min-width: 140px;
+        }
+
+        .control-group select:hover {
+            border-color: #b8c4d4;
+            background-color: #edf1f7;
+        }
+
+        .control-group select:focus {
+            border-color: #2d4373;
+            box-shadow: 0 0 0 3px rgba(45, 67, 115, 0.12);
+        }
+
+        .role-indicator {
+            background: #2d4373;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 18px;
+            border-radius: 30px;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+
+        /* ─── STATS ROW ─── */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 18px 22px;
+            border: 1px solid #e9edf4;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+            transition: 0.15s;
+        }
+
+        .stat-card:hover {
+            border-color: #d0d9e6;
+        }
+
+        .stat-card .stat-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #6b7b8f;
+            letter-spacing: 0.2px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-card .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #0f1a2b;
+            margin-top: 4px;
+        }
+
+        .stat-card .stat-sub {
+            font-size: 13px;
+            color: #6b7b8f;
+            margin-top: 2px;
+        }
+
+        .stat-card.accent .stat-value {
+            color: #2d4373;
+        }
+        .stat-card.warning .stat-value {
+            color: #c26b2b;
+        }
+        .stat-card.success .stat-value {
+            color: #1f7b4d;
+        }
+        .stat-card.danger .stat-value {
+            color: #b13e4b;
+        }
+
+        /* ─── MAIN GRID ─── */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        /* ─── CARD ─── */
+        .card {
+            background: #ffffff;
+            border-radius: 18px;
+            border: 1px solid #e9edf4;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+            overflow: hidden;
+        }
+
+        .card-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 24px;
+            border-bottom: 1px solid #f0f3f8;
+        }
+
+        .card-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1a2634;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-header h3 i {
+            color: #2d4373;
+            font-size: 18px;
+        }
+
+        .card-header .badge-count {
+            background: #eef3ff;
+            color: #1a2a6c;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 2px 12px;
+            border-radius: 30px;
+        }
+
+        .card-body {
+            padding: 0;
+            overflow-x: auto;
+        }
+
+        /* ─── TABLE ─── */
+        .orders-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            min-width: 900px;
+        }
+
+        .orders-table thead {
+            background: #f8faff;
+            border-bottom: 1px solid #e9edf4;
+        }
+
+        .orders-table th {
+            text-align: left;
+            padding: 14px 16px;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #4b5a6e;
+            white-space: nowrap;
+        }
+
+        .orders-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f0f3f8;
+            vertical-align: middle;
+            color: #1a2634;
+        }
+
+        .orders-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .orders-table tr:hover td {
+            background: #fafcff;
+        }
+
+        .aggregator-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f1f4f9;
+            padding: 4px 14px 4px 10px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #1a2634;
+        }
+
+        .aggregator-tag i {
+            font-size: 14px;
+        }
+
+        .aggregator-tag.uber {
+            background: #e8f0fe;
+            color: #1a5ca6;
+        }
+        .aggregator-tag.uber i {
+            color: #1a5ca6;
+        }
+        .aggregator-tag.pickme {
+            background: #e6f7ed;
+            color: #0f7b4a;
+        }
+        .aggregator-tag.pickme i {
+            color: #0f7b4a;
+        }
+        .aggregator-tag.web {
+            background: #f0edff;
+            color: #5b3d99;
+        }
+        .aggregator-tag.web i {
+            color: #5b3d99;
+        }
+        .aggregator-tag.app {
+            background: #fef3e8;
+            color: #b35f1a;
+        }
+        .aggregator-tag.app i {
+            color: #b35f1a;
+        }
+
+        .picker-name {
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .picker-name .avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #e0e7f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: #2d4373;
+        }
+
+        .unassigned-badge {
+            background: #fef1f0;
+            color: #b13e4b;
+            font-weight: 600;
+            font-size: 12px;
+            padding: 4px 14px;
+            border-radius: 30px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .idle-time {
+            font-variant-numeric: tabular-nums;
+            font-weight: 500;
+        }
+
+        .idle-time.warning {
+            color: #c26b2b;
+        }
+        .idle-time.danger {
+            color: #b13e4b;
+        }
+
+        .order-total {
+            font-weight: 600;
+        }
+
+        /* ─── PICKER PERFORMANCE CARDS ─── */
+        .picker-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            padding: 20px 24px;
+        }
+
+        .picker-card {
+            background: #fafcff;
+            border: 1px solid #e9edf4;
+            border-radius: 14px;
+            padding: 18px 20px;
+            transition: 0.15s;
+        }
+
+        .picker-card:hover {
+            border-color: #d0d9e6;
+            background: #fff;
+        }
+
+        .picker-card .pc-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .picker-card .pc-name {
+            font-weight: 600;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .picker-card .pc-name .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #2d4373;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .picker-card .pc-status {
+            font-size: 12px;
+            font-weight: 500;
+            padding: 2px 14px;
+            border-radius: 30px;
+            background: #e6f7ed;
+            color: #0f7b4a;
+        }
+
+        .picker-card .pc-status.busy {
+            background: #fef1f0;
+            color: #b13e4b;
+        }
+
+        .picker-card .pc-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 16px;
+            margin-top: 6px;
+        }
+
+        .picker-card .pc-stat-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .picker-card .pc-stat-item .label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #6b7b8f;
+        }
+
+        .picker-card .pc-stat-item .value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f1a2b;
+        }
+
+        .picker-card .pc-stat-item .value small {
+            font-size: 13px;
+            font-weight: 400;
+            color: #6b7b8f;
+            margin-left: 4px;
+        }
+
+        .picker-card .pc-idle-orders {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #e9edf4;
+            font-size: 13px;
+            color: #4b5a6e;
+        }
+
+        .picker-card .pc-idle-orders strong {
+            color: #1a2634;
+        }
+
+        .picker-card .pc-idle-orders .idle-tag {
+            display: inline-block;
+            background: #fef1f0;
+            color: #b13e4b;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 1px 10px;
+            border-radius: 30px;
+            margin-left: 6px;
+        }
+
+        /* ─── HOLISTIC VIEW (Management) ─── */
+        .holistic-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+            gap: 20px;
+            padding: 20px 24px;
+        }
+
+        .location-card {
+            background: #fafcff;
+            border: 1px solid #e9edf4;
+            border-radius: 14px;
+            padding: 18px 20px;
+        }
+
+        .location-card .loc-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .location-card .loc-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: #1a2634;
+        }
+
+        .location-card .loc-badge {
+            font-size: 12px;
+            background: #eef3ff;
+            color: #1a2a6c;
+            padding: 2px 14px;
+            border-radius: 30px;
+            font-weight: 500;
+        }
+
+        .location-card .loc-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .location-card .loc-stat {
+            background: #fff;
+            border-radius: 10px;
+            padding: 10px 12px;
+            border: 1px solid #e9edf4;
+            text-align: center;
+        }
+
+        .location-card .loc-stat .num {
+            font-size: 20px;
+            font-weight: 700;
+            color: #0f1a2b;
+        }
+
+        .location-card .loc-stat .lbl {
+            font-size: 10px;
+            text-transform: uppercase;
+            color: #6b7b8f;
+            letter-spacing: 0.3px;
+        }
+
+        .location-card .loc-orders {
+            font-size: 13px;
+            color: #4b5a6e;
+            margin-top: 6px;
+        }
+
+        .location-card .loc-orders span {
+            display: inline-block;
+            background: #f1f4f9;
+            padding: 1px 12px;
+            border-radius: 30px;
+            margin: 2px 4px 2px 0;
+            font-size: 12px;
+        }
+
+        .location-card .loc-orders .idle-highlight {
+            background: #fef1f0;
+            color: #b13e4b;
+        }
+
+        /* ─── RESPONSIVE ─── */
+        @media (max-width: 768px) {
+            body {
+                padding: 12px;
+            }
+            .header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+                padding: 16px 18px;
+            }
+            .header-left {
+                flex-wrap: wrap;
+            }
+            .header-controls {
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            .control-group {
+                flex: 1;
+                min-width: 140px;
+            }
+            .control-group select {
+                width: 100%;
+                min-width: unset;
+            }
+            .stats-row {
+                grid-template-columns: 1fr 1fr;
+            }
+            .picker-grid {
+                grid-template-columns: 1fr;
+                padding: 14px;
+            }
+            .holistic-grid {
+                grid-template-columns: 1fr;
+                padding: 14px;
+            }
+            .card-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+            .orders-table {
+                font-size: 13px;
+                min-width: 700px;
+            }
+            .orders-table th,
+            .orders-table td {
+                padding: 10px 12px;
+            }
+            .stat-card .stat-value {
+                font-size: 22px;
+            }
+            .location-card .loc-stats {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-row {
+                grid-template-columns: 1fr;
+            }
+            .header-left .logo {
+                font-size: 18px;
+            }
+            .role-indicator {
+                font-size: 11px;
+                padding: 4px 14px;
+            }
+        }
+
+        /* ─── UTILITY ─── */
+        .text-muted {
+            color: #6b7b8f;
+        }
+        .fw-600 {
+            font-weight: 600;
+        }
+        .gap-2 {
+            gap: 8px;
+        }
+        .flex {
+            display: flex;
+            align-items: center;
+        }
+        .flex-wrap {
+            flex-wrap: wrap;
+        }
+
+        /* ─── EMPTY STATE ─── */
+        .empty-state {
+            padding: 40px 24px;
+            text-align: center;
+            color: #6b7b8f;
+        }
+        .empty-state i {
+            font-size: 40px;
+            color: #d0d9e6;
+            margin-bottom: 12px;
+        }
+
+        /* ─── ANIMATION ─── */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .card {
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        /* hidden helper */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard" id="app">
+
+        <!-- ═══ HEADER ═══ -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">
+                    <i class="fas fa-boxes-stacked"></i> Operations Monitor
+                </div>
+                <span class="badge">v2.0 · Live</span>
+            </div>
+            <div class="header-controls">
+                <div class="control-group">
+                    <label for="roleSelect"><i class="fas fa-user-tie"></i> Role</label>
+                    <select id="roleSelect">
+                        <option value="location">📍 Location Manager</option>
+                        <option value="operations">🌐 Operations Manager</option>
+                        <option value="management">🏢 Management</option>
+                    </select>
+                </div>
+                <div class="control-group" id="locationFilterGroup">
+                    <label for="locationSelect"><i class="fas fa-location-dot"></i> Location</label>
+                    <select id="locationSelect">
+                        <option value="all">All Locations</option>
+                        <option value="Downtown">Downtown</option>
+                        <option value="Uptown">Uptown</option>
+                        <option value="Eastside">Eastside</option>
+                        <option value="Westside">Westside</option>
+                    </select>
+                </div>
+                <div class="role-indicator" id="roleIndicator">📍 Location Manager</div>
+            </div>
+        </header>
+
+        <!-- ═══ STATS ROW ═══ -->
+        <section class="stats-row" id="statsRow">
+            <div class="stat-card accent">
+                <div class="stat-label"><i class="fas fa-list-ul"></i> Total Orders</div>
+                <div class="stat-value" id="statTotalOrders">0</div>
+                <div class="stat-sub">across all locations</div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-label"><i class="fas fa-clock"></i> Unassigned</div>
+                <div class="stat-value" id="statUnassigned">0</div>
+                <div class="stat-sub">awaiting picker</div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-label"><i class="fas fa-stopwatch"></i> Avg. Picking</div>
+                <div class="stat-value" id="statAvgPicking">0<span style="font-size:16px;font-weight:400;color:#6b7b8f;">m</span></div>
+                <div class="stat-sub">across active pickers</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label"><i class="fas fa-check-circle"></i> Completed Today</div>
+                <div class="stat-value" id="statCompleted">0</div>
+                <div class="stat-sub">picking completed</div>
+            </div>
+        </section>
+
+        <!-- ═══ MAIN GRID ═══ -->
+        <div class="main-grid">
+
+            <!-- ─── ORDERS TABLE ─── -->
+            <div class="card" id="ordersCard">
+                <div class="card-header">
+                    <h3><i class="fas fa-truck-fast"></i> Running Orders</h3>
+                    <span class="badge-count" id="ordersCount">0 orders</span>
+                </div>
+                <div class="card-body">
+                    <div style="overflow-x:auto;">
+                        <table class="orders-table" id="ordersTable">
+                            <thead>
+                                <tr>
+                                    <th>Aggregator</th>
+                                    <th>Order ID</th>
+                                    <th>Picker</th>
+                                    <th>Order Idle</th>
+                                    <th>Picker Idle</th>
+                                    <th>Lines</th>
+                                    <th>Qty</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersBody">
+                                <!-- rows injected -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── PICKER PERFORMANCE ─── -->
+            <div class="card" id="pickerCard">
+                <div class="card-header">
+                    <h3><i class="fas fa-users-gear"></i> Picker Performance</h3>
+                    <span class="badge-count" id="pickerCount">0 active</span>
+                </div>
+                <div class="card-body" id="pickerBody">
+                    <div class="picker-grid" id="pickerGrid">
+                        <!-- injected -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── HOLISTIC VIEW (Management only) ─── -->
+            <div class="card hidden" id="holisticCard">
+                <div class="card-header">
+                    <h3><i class="fas fa-globe"></i> Holistic View — All Locations</h3>
+                    <span class="badge-count" id="holisticCount">0 locations</span>
+                </div>
+                <div class="card-body" id="holisticBody">
+                    <div class="holistic-grid" id="holisticGrid">
+                        <!-- injected -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  MOCK DATA
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        const AGGREGATORS = ['UberEATS', 'PickMe', 'WebSite', 'App'];
+        const PICKERS = [
+            { name: 'Aisha K.', initials: 'AK', location: 'Downtown' },
+            { name: 'Brian T.', initials: 'BT', location: 'Uptown' },
+            { name: 'Carla M.', initials: 'CM', location: 'Eastside' },
+            { name: 'David R.', initials: 'DR', location: 'Westside' },
+            { name: 'Elena S.', initials: 'ES', location: 'Downtown' },
+            { name: 'Frank W.', initials: 'FW', location: 'Uptown' },
+        ];
+        const LOCATIONS = ['Downtown', 'Uptown', 'Eastside', 'Westside'];
+
+        function random(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+        function randomFloat(min, max, decimals = 1) {
+            return +(Math.random() * (max - min) + min).toFixed(decimals);
+        }
+
+        function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+        function generateOrder(id) {
+            const agg = pickRandom(AGGREGATORS);
+            const hasPicker = Math.random() > 0.35;
+            const picker = hasPicker ? pickRandom(PICKERS) : null;
+            const orderIdle = random(0, 28);
+            const pickerIdle = hasPicker ? random(0, 18) : 0;
+            const lines = random(1, 12);
+            const qty = random(1, 24);
+            const location = picker ? picker.location : pickRandom(LOCATIONS);
+            return {
+                id: id,
+                aggregator: agg,
+                orderId: `ORD-${String(1000 + id).padStart(4, '0')}`,
+                picker: picker,
+                hasPicker: hasPicker,
+                orderIdleTime: orderIdle,
+                pickerIdleTime: pickerIdle,
+                totalLines: lines,
+                totalQty: qty,
+                location: location,
+                status: hasPicker ? 'Assigned' : 'Unassigned',
+            };
+        }
+
+        // generate 28 orders
+        let allOrders = [];
+        for (let i = 1; i <= 28; i++) {
+            allOrders.push(generateOrder(i));
+        }
+
+        // generate picker performance data (based on actual pickers)
+        function buildPickerMetrics() {
+            return PICKERS.map(p => {
+                const completed = random(4, 22);
+                const pickedQty = random(30, 120);
+                const pickedLines = random(20, 80);
+                const avgTime = randomFloat(2.5, 8.9, 1);
+                // find orders assigned to this picker
+                const assigned = allOrders.filter(o => o.hasPicker && o.picker.name === p.name);
+                const idleOrders = assigned.filter(o => o.pickerIdleTime > 8);
+                return {
+                    ...p,
+                    avgPickingTime: avgTime,
+                    totalPickedItemsQty: pickedQty,
+                    totalPickedItemsLines: pickedLines,
+                    totalOrdersCompleted: completed,
+                    currentOrders: assigned.length,
+                    idleOrders: idleOrders.length,
+                    idleOrderDetails: idleOrders.map(o => o.orderId),
+                };
+            });
+        }
+
+        let pickerMetrics = buildPickerMetrics();
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  STATE
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        let currentRole = 'location'; // 'location' | 'operations' | 'management'
+        let currentLocation = 'all';
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  DOM REFS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        const roleSelect = document.getElementById('roleSelect');
+        const locationSelect = document.getElementById('locationSelect');
+        const locationFilterGroup = document.getElementById('locationFilterGroup');
+        const roleIndicator = document.getElementById('roleIndicator');
+
+        const ordersBody = document.getElementById('ordersBody');
+        const ordersCount = document.getElementById('ordersCount');
+        const pickerGrid = document.getElementById('pickerGrid');
+        const pickerCount = document.getElementById('pickerCount');
+        const holisticGrid = document.getElementById('holisticGrid');
+        const holisticCard = document.getElementById('holisticCard');
+        const holisticCount = document.getElementById('holisticCount');
+
+        const statTotalOrders = document.getElementById('statTotalOrders');
+        const statUnassigned = document.getElementById('statUnassigned');
+        const statAvgPicking = document.getElementById('statAvgPicking');
+        const statCompleted = document.getElementById('statCompleted');
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  FILTER HELPERS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function getFilteredOrders() {
+            let filtered = [...allOrders];
+            if (currentRole === 'location') {
+                // Location Manager: only their location (first picker's location or fallback)
+                // For demo, we'll use 'Downtown' as the default location manager view
+                // but we use the selected location from dropdown if in operations/management
+                // For location role, we simulate they are assigned to 'Downtown'
+                const loc = 'Downtown';
+                filtered = filtered.filter(o => o.location === loc);
+            } else if (currentRole === 'operations') {
+                if (currentLocation !== 'all') {
+                    filtered = filtered.filter(o => o.location === currentLocation);
+                }
+            }
+            // Management: show all (no filter)
+            return filtered;
+        }
+
+        function getFilteredPickers() {
+            let metrics = [...pickerMetrics];
+            if (currentRole === 'location') {
+                const loc = 'Downtown';
+                metrics = metrics.filter(p => p.location === loc);
+            } else if (currentRole === 'operations') {
+                if (currentLocation !== 'all') {
+                    metrics = metrics.filter(p => p.location === currentLocation);
+                }
+            }
+            return metrics;
+        }
+
+        function getLocationsForHolistic() {
+            // for management: group by location
+            const locMap = {};
+            allOrders.forEach(o => {
+                if (!locMap[o.location]) locMap[o.location] = [];
+                locMap[o.location].push(o);
+            });
+            return locMap;
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  RENDER FUNCTIONS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function renderStats() {
+            const filtered = getFilteredOrders();
+            const total = filtered.length;
+            const unassigned = filtered.filter(o => !o.hasPicker).length;
+            const pickers = getFilteredPickers();
+            const avgPicking = pickers.length > 0 ?
+                (pickers.reduce((s, p) => s + p.avgPickingTime, 0) / pickers.length) :
+                0;
+            const completed = pickers.reduce((s, p) => s + p.totalOrdersCompleted, 0);
+
+            statTotalOrders.textContent = total;
+            statUnassigned.textContent = unassigned;
+            statAvgPicking.innerHTML = `${avgPicking.toFixed(1)}<span style="font-size:16px;font-weight:400;color:#6b7b8f;">m</span>`;
+            statCompleted.textContent = completed;
+        }
+
+        function renderOrders() {
+            const filtered = getFilteredOrders();
+            ordersCount.textContent = `${filtered.length} orders`;
+
+            if (filtered.length === 0) {
+                ordersBody.innerHTML = `
+                        <tr><td colspan="7">
+                            <div class="empty-state">
+                                <i class="fas fa-inbox"></i>
+                                <p>No running orders match the current filter.</p>
+                            </div>
+                        </td></tr>
+                    `;
+                return;
+            }
+
+            let html = '';
+            filtered.forEach(o => {
+                const aggClass = o.aggregator.toLowerCase().replace(/[^a-z]/g, '');
+                const aggIcon = {
+                    'ubereats': 'fa-utensils',
+                    'pickme': 'fa-motorcycle',
+                    'website': 'fa-globe',
+                    'app': 'fa-mobile-screen-button',
+                } [aggClass] || 'fa-shop';
+
+                let pickerHtml = '';
+                if (o.hasPicker && o.picker) {
+                    pickerHtml = `
+                            <span class="picker-name">
+                                <span class="avatar">${o.picker.initials}</span>
+                                ${o.picker.name}
+                            </span>
+                        `;
+                } else {
+                    pickerHtml = `
+                            <span class="unassigned-badge">
+                                <i class="fas fa-user-slash"></i> Unassigned
+                            </span>
+                        `;
+                }
+
+                const orderIdleClass = o.orderIdleTime > 15 ? 'danger' : (o.orderIdleTime > 8 ? 'warning' : '');
+                const pickerIdleClass = o.pickerIdleTime > 12 ? 'danger' : (o.pickerIdleTime > 6 ? 'warning' : '');
+
+                html += `
+                        <tr>
+                            <td>
+                                <span class="aggregator-tag ${aggClass}">
+                                    <i class="fas ${aggIcon}"></i> ${o.aggregator}
+                                </span>
+                            </td>
+                            <td><span class="fw-600">${o.orderId}</span></td>
+                            <td>${pickerHtml}</td>
+                            <td><span class="idle-time ${orderIdleClass}">${o.orderIdleTime}m</span></td>
+                            <td><span class="idle-time ${pickerIdleClass}">${o.pickerIdleTime}m</span></td>
+                            <td class="order-total">${o.totalLines}</td>
+                            <td class="order-total">${o.totalQty}</td>
+                        </tr>
+                    `;
+            });
+            ordersBody.innerHTML = html;
+        }
+
+        function renderPickers() {
+            const metrics = getFilteredPickers();
+            pickerCount.textContent = `${metrics.length} active`;
+
+            if (metrics.length === 0) {
+                pickerGrid.innerHTML = `
+                        <div class="empty-state" style="grid-column:1/-1;">
+                            <i class="fas fa-users-slash"></i>
+                            <p>No pickers active in this view.</p>
+                        </div>
+                    `;
+                return;
+            }
+
+            let html = '';
+            metrics.forEach(p => {
+                const isBusy = p.currentOrders > 2;
+                const idleOrderStr = p.idleOrders > 0 ?
+                    `${p.idleOrders} order${p.idleOrders > 1 ? 's' : ''} idle <span class="idle-tag">⚠️</span>` :
+                    'No idle orders';
+
+                html += `
+                        <div class="picker-card">
+                            <div class="pc-header">
+                                <div class="pc-name">
+                                    <span class="avatar">${p.initials}</span>
+                                    ${p.name}
+                                </div>
+                                <span class="pc-status ${isBusy ? 'busy' : ''}">
+                                    ${isBusy ? '🟡 Busy' : '🟢 Available'}
+                                </span>
+                            </div>
+                            <div class="pc-stats">
+                                <div class="pc-stat-item">
+                                    <span class="label">Avg. Picking</span>
+                                    <span class="value">${p.avgPickingTime}<small>m</small></span>
+                                </div>
+                                <div class="pc-stat-item">
+                                    <span class="label">Completed</span>
+                                    <span class="value">${p.totalOrdersCompleted}</span>
+                                </div>
+                                <div class="pc-stat-item">
+                                    <span class="label">Items Qty</span>
+                                    <span class="value">${p.totalPickedItemsQty}</span>
+                                </div>
+                                <div class="pc-stat-item">
+                                    <span class="label">Lines</span>
+                                    <span class="value">${p.totalPickedItemsLines}</span>
+                                </div>
+                            </div>
+                            <div class="pc-idle-orders">
+                                <strong>${p.currentOrders}</strong> running orders ·
+                                ${idleOrderStr}
+                                ${p.idleOrders > 0 ? ` <span style="font-size:12px;color:#6b7b8f;">(${p.idleOrderDetails.join(', ')})</span>` : ''}
+                            </div>
+                        </div>
+                    `;
+            });
+            pickerGrid.innerHTML = html;
+        }
+
+        function renderHolistic() {
+            // Only for Management role
+            if (currentRole !== 'management') {
+                holisticCard.classList.add('hidden');
+                return;
+            }
+            holisticCard.classList.remove('hidden');
+
+            const locMap = getLocationsForHolistic();
+            const locKeys = Object.keys(locMap);
+            holisticCount.textContent = `${locKeys.length} locations`;
+
+            if (locKeys.length === 0) {
+                holisticGrid.innerHTML = `
+                        <div class="empty-state" style="grid-column:1/-1;">
+                            <i class="fas fa-map-location-dot"></i>
+                            <p>No location data available.</p>
+                        </div>
+                    `;
+                return;
+            }
+
+            let html = '';
+            locKeys.forEach(loc => {
+                const orders = locMap[loc];
+                const total = orders.length;
+                const unassigned = orders.filter(o => !o.hasPicker).length;
+                const assigned = total - unassigned;
+                const idleOrders = orders.filter(o => o.orderIdleTime > 10);
+                const idleCount = idleOrders.length;
+                // pickers at this location
+                const locPickers = pickerMetrics.filter(p => p.location === loc);
+                const avgPick = locPickers.length > 0 ?
+                    (locPickers.reduce((s, p) => s + p.avgPickingTime, 0) / locPickers.length).toFixed(1) :
+                    '—';
+
+                html += `
+                        <div class="location-card">
+                            <div class="loc-header">
+                                <span class="loc-name"><i class="fas fa-location-dot" style="color:#2d4373;"></i> ${loc}</span>
+                                <span class="loc-badge">${total} orders</span>
+                            </div>
+                            <div class="loc-stats">
+                                <div class="loc-stat">
+                                    <div class="num">${total}</div>
+                                    <div class="lbl">Total Orders</div>
+                                </div>
+                                <div class="loc-stat">
+                                    <div class="num">${assigned}</div>
+                                    <div class="lbl">Assigned</div>
+                                </div>
+                                <div class="loc-stat">
+                                    <div class="num" style="color:${unassigned > 0 ? '#b13e4b' : '#1f7b4d'}">${unassigned}</div>
+                                    <div class="lbl">Unassigned</div>
+                                </div>
+                            </div>
+                            <div class="loc-orders">
+                                <span><i class="fas fa-stopwatch"></i> Avg. Picking: ${avgPick}m</span>
+                                <span><i class="fas fa-users"></i> ${locPickers.length} pickers</span>
+                                ${idleCount > 0 ? `<span class="idle-highlight"><i class="fas fa-clock"></i> ${idleCount} idle orders</span>` : ''}
+                            </div>
+                            <div style="margin-top:10px;font-size:12px;color:#6b7b8f;display:flex;flex-wrap:wrap;gap:4px;">
+                                ${orders.slice(0, 6).map(o =>
+                                    `<span style="background:#f1f4f9;padding:1px 10px;border-radius:30px;">${o.orderId}</span>`
+                                ).join('')}
+                                ${orders.length > 6 ? `<span style="color:#4b5a6e;">+${orders.length - 6} more</span>` : ''}
+                            </div>
+                        </div>
+                    `;
+            });
+            holisticGrid.innerHTML = html;
+        }
+
+        function renderAll() {
+            renderStats();
+            renderOrders();
+            renderPickers();
+            renderHolistic();
+            updateRoleIndicator();
+            updateLocationFilterVisibility();
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  UI HELPERS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function updateRoleIndicator() {
+            const labels = {
+                location: '📍 Location Manager · Downtown',
+                operations: '🌐 Operations Manager',
+                management: '🏢 Management · Holistic View',
+            };
+            roleIndicator.textContent = labels[currentRole] || '📍 Location Manager';
+        }
+
+        function updateLocationFilterVisibility() {
+            if (currentRole === 'location') {
+                locationFilterGroup.style.display = 'none';
+                // force location to 'all' but we ignore it in filtering
+                currentLocation = 'all';
+                locationSelect.value = 'all';
+            } else if (currentRole === 'operations') {
+                locationFilterGroup.style.display = 'flex';
+            } else {
+                // management: hide location filter (they see all)
+                locationFilterGroup.style.display = 'none';
+                currentLocation = 'all';
+                locationSelect.value = 'all';
+            }
+        }
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  EVENT LISTENERS
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        roleSelect.addEventListener('change', function() {
+            currentRole = this.value;
+            // if location manager, set location to 'all' (but we'll filter to Downtown)
+            if (currentRole === 'location') {
+                currentLocation = 'all';
+                locationSelect.value = 'all';
+            } else if (currentRole === 'management') {
+                currentLocation = 'all';
+                locationSelect.value = 'all';
+            }
+            renderAll();
+        });
+
+        locationSelect.addEventListener('change', function() {
+            currentLocation = this.value;
+            renderAll();
+        });
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  INIT
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        // set default role to 'location' (Location Manager)
+        roleSelect.value = 'location';
+        currentRole = 'location';
+        currentLocation = 'all';
+        locationSelect.value = 'all';
+
+        renderAll();
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        //  SIMULATE LIVE UPDATES (every 15s)
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+        function simulateUpdate() {
+            // tweak idle times and some orders
+            allOrders.forEach(o => {
+                o.orderIdleTime = Math.min(45, o.orderIdleTime + random(-1, 2));
+                if (o.orderIdleTime < 0) o.orderIdleTime = 0;
+                if (o.hasPicker) {
+                    o.pickerIdleTime = Math.min(30, o.pickerIdleTime + random(-1, 2));
+                    if (o.pickerIdleTime < 0) o.pickerIdleTime = 0;
+                }
+                // occasionally unassign/assign
+                if (Math.random() < 0.03) {
+                    o.hasPicker = !o.hasPicker;
+                    if (o.hasPicker) {
+                        o.picker = pickRandom(PICKERS);
+                        o.pickerIdleTime = random(0, 10);
+                        o.location = o.picker.location;
+                    } else {
+                        o.picker = null;
+                        o.pickerIdleTime = 0;
+                    }
+                }
+                // if assigned but picker changed
+                if (o.hasPicker && Math.random() < 0.02) {
+                    o.picker = pickRandom(PICKERS);
+                    o.location = o.picker.location;
+                }
+            });
+            // rebuild picker metrics
+            pickerMetrics = buildPickerMetrics();
+            renderAll();
+        }
+
+        setInterval(simulateUpdate, 15000);
+
+        // also update on visibility change to keep fresh
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                // refresh data gently
+                allOrders.forEach(o => {
+                    o.orderIdleTime = Math.min(45, o.orderIdleTime + random(0, 1));
+                    if (o.hasPicker) {
+                        o.pickerIdleTime = Math.min(30, o.pickerIdleTime + random(0, 1));
+                    }
+                });
+                pickerMetrics = buildPickerMetrics();
+                renderAll();
+            }
+        });
+
+        console.log('✅ OpsDash initialized. Role:', currentRole);
+    </script>
+
+</body>
+</html>
